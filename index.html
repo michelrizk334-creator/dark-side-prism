@@ -48,6 +48,23 @@ html,body{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto;backgrou
 .tok-comment{color:#718477}.tok-keyword{color:#c392ee}.tok-string{color:#8ecfb5}.tok-number{color:#e2b47b}
 @media(max-width:650px){#stage{height:78vh;height:78svh}#source-lines{font-size:11px}#source-jump{display:none}#stage #mark{font-size:9px;letter-spacing:.12em}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+
+/* Cinematic source-code credits: identical stacked copies create a continuous loop. */
+#code-section{max-width:1120px}
+#code-scroll{position:relative;height:clamp(200px,42svh,440px);max-height:none;overflow:hidden;overscroll-behavior:auto;mask-image:linear-gradient(to bottom,transparent,#000 13%,#000 86%,transparent);-webkit-mask-image:linear-gradient(to bottom,transparent,#000 13%,#000 86%,transparent)}
+#credits-track{display:flex;flex-direction:column;width:100%;will-change:transform}
+#credits-track.rolling{animation:source-credits var(--credits-duration,180s) linear infinite}
+@keyframes source-credits{from{transform:translateY(0)}to{transform:translateY(-50%)}}
+#code-scroll.paused #credits-track,#code-scroll:focus-within #credits-track{animation-play-state:paused}
+@media(hover:hover){#code-scroll:hover #credits-track{animation-play-state:paused}}
+#source-lines,.credits-copy{display:block;flex:none;width:100%;margin:0;padding:28px 0 56px;font:12px/1.75 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;tab-size:2}
+.source-line{min-width:0;max-width:100%;padding-right:16px}
+.source-line>span{min-width:0;overflow-wrap:anywhere}
+#code-frame{background:linear-gradient(180deg,#070a10,#0a0b14 50%,#070a10)}
+#code-bar{letter-spacing:.09em}
+#credits-toggle{position:static;margin-left:auto;padding:6px 10px;opacity:1;white-space:nowrap;font-size:10px;color:#b9c7d7}
+#credits-toggle:focus-visible{outline:1px solid #b9c7d7}
+@media(max-width:650px){#source-lines,.credits-copy{font-size:10px;line-height:1.65}.source-line::before{flex-basis:3em;padding-right:.6em}#code-bar{padding:8px;gap:5px}}
 </style>
 </head>
 <body>
@@ -58,9 +75,9 @@ html,body{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto;backgrou
 <a id="source-jump" href="#code-section">SOURCE ↓</a>
 </section>
 <section id="code-section" aria-label="Actual prism source code">
-  <div id="code-header"><h1>01 / UNDER THE PRISM</h1><a href="https://github.com/michelrizk334-creator/dark-side-prism/blob/main/index.html" target="_blank" rel="noopener noreferrer">Full source on GitHub ↗</a></div>
-  <p id="code-note">The JavaScript running the artwork above, live from this page. No generated filler.</p>
-  <div id="code-frame"><div id="code-bar"><i></i><i></i><i></i><span>prism / renderer.js (inline)</span></div><div id="code-scroll" tabindex="0" aria-label="Scrollable JavaScript source"><pre id="source-lines"><code id="source-code"></code></pre></div></div>
+  <div id="code-header"><h1>01 / SOURCE CODE</h1><a href="https://github.com/michelrizk334-creator/dark-side-prism/blob/main/index.html" target="_blank" rel="noopener noreferrer">Full source on GitHub ↗</a></div>
+  <p id="code-note">The actual renderer, rolling like end credits. Tap pause to hold the code.</p>
+  <div id="code-frame"><div id="code-bar"><i></i><i></i><i></i><span>prism / renderer.js</span><button id="credits-toggle" type="button" aria-controls="code-scroll" aria-pressed="false">PAUSE</button></div><div id="code-scroll" aria-label="Rolling JavaScript source"><div id="credits-track"><pre id="source-lines"><code id="source-code"></code></pre></div></div></div>
 </section></main>
 <script id="prism-source">
 (()=>{'use strict';
@@ -300,6 +317,36 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
     content.append(document.createTextNode(line.slice(pos)||' '));row.append(content);fragment.append(row);
   });
   output.append(fragment);
+  const viewport=document.getElementById('code-scroll');
+  const track=document.getElementById('credits-track');
+  const lines=document.getElementById('source-lines');
+  const button=document.getElementById('credits-toggle');
+  const clone=lines.cloneNode(true);
+  clone.removeAttribute('id');
+  clone.className='credits-copy';
+  clone.querySelector('[id]').removeAttribute('id');
+  clone.setAttribute('aria-hidden','true');
+  track.append(clone);
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let paused=reduced.matches;
+  function sync(){
+    viewport.classList.toggle('paused',paused);
+    button.textContent=paused?'PLAY':'PAUSE';
+    button.setAttribute('aria-pressed',String(paused));
+    button.setAttribute('aria-label',paused?'Play source code credits':'Pause source code credits');
+  }
+  function measure(){
+    const height=lines.getBoundingClientRect().height;
+    if(height>0){
+      track.style.setProperty('--credits-duration',Math.max(20,height/28)+'s');
+      track.classList.add('rolling');
+    }
+  }
+  button.addEventListener('click',()=>{paused=!paused;sync()});
+  if(reduced.addEventListener)reduced.addEventListener('change',e=>{paused=e.matches;sync()});
+  sync();measure();
+  if('ResizeObserver'in window)new ResizeObserver(measure).observe(lines);
+  else window.addEventListener('resize',measure);
 })();
 </script>
 </body>
