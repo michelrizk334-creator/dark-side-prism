@@ -40,18 +40,16 @@ const mix=(a,b,t)=>a+(b-a)*t;
 function hexToRgb(hex){const n=parseInt(hex.slice(1),16);return[(n>>16)&255,(n>>8)&255,n&255]}
 function rgbToHex(r,g,b){return '#'+[r,g,b].map(v=>clamp(Math.round(v),0,255).toString(16).padStart(2,'0')).join('')}
 function lerpColor(a,b,t){const A=hexToRgb(a),B=hexToRgb(b);return rgbToHex(mix(A[0],B[0],t),mix(A[1],B[1],t),mix(A[2],B[2],t))}
-function paletteShift(t){const offset=(Math.sin(t*.23)+1)*.5;return prismBase.map((_,i)=>{
-  const idx=(i+offset*2.5)%prismBase.length; const a=Math.floor(idx); const b=(a+1)%prismBase.length; return lerpColor(prismBase[a],prismBase[b],idx-a);
-})}
+function paletteShift(t){const offset=(Math.sin(t*.23)+1)*.5;return prismBase.map((_,i)=>{const idx=(i+offset*2.5)%prismBase.length;const a=Math.floor(idx);const b=(a+1)%prismBase.length;return lerpColor(prismBase[a],prismBase[b],idx-a);})}
 function resize(){
   W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,2);
   view.width=Math.round(W*dpr);view.height=Math.round(H*dpr);out.setTransform(dpr,0,0,dpr,0,0);
-  cw=W<650?4.2:5.6; ch=cw*1.22; C=Math.ceil(W/cw); R=Math.ceil(H/ch);
-  scene.width=C; scene.height=R;
+  cw=W<650?4.2:5.6;ch=cw*1.22;C=Math.ceil(W/cw);R=Math.ceil(H/ch);
+  scene.width=C;scene.height=R;
   stars=Array.from({length:Math.floor(C*R*.04)},(_,i)=>({x:rand(i*3)*C,y:rand(i*3+1)*R,s:rand(i*3+2),p:rand(i*3+3)*6.28}));
   dust=Array.from({length:Math.floor(C*R*.0075)},(_,i)=>({x:rand(i*5+20)*C,y:rand(i*5+21)*R,r:.8+rand(i*5+22)*2.4,h:rand(i*5+23)*6.28,v:rand(i*5+24)}));
 }
-window.addEventListener('resize',resize); resize();
+window.addEventListener('resize',resize);resize();
 
 const tri=[[0,-1.10],[-1.03,.78],[1.03,.78]];
 const verts=Array.from({length:6},(_,i)=>[...tri[i%3],i<3?-.48:.48]);
@@ -60,120 +58,103 @@ const edges=[[0,1],[1,2],[2,0],[3,4],[4,5],[5,3],[0,3],[1,4],[2,5]];
 
 function rot(p,a,t){
   let [x,y,z]=p;
-  const s=Math.sin(a),c=Math.cos(a); [x,z]=[x*c+z*s,-x*s+z*c];
-  const pitch=.18+.12*Math.sin(a*.7+t*.7), q=Math.sin(pitch), v=Math.cos(pitch); [y,z]=[y*v-z*q,y*q+z*v];
-  const roll=.11*Math.sin(t*.85)+.08*Math.sin(a*.5); [x,y]=[x*Math.cos(roll)-y*Math.sin(roll),x*Math.sin(roll)+y*Math.cos(roll)];
-  const wobble=.07*Math.sin(t*1.7+z*3.8); x+=wobble; y+=.04*Math.sin(t*1.3+x*2.5);
+  const s=Math.sin(a),c=Math.cos(a);[x,z]=[x*c+z*s,-x*s+z*c];
+  const pitch=.18+.12*Math.sin(a*.7+t*.7),q=Math.sin(pitch),v=Math.cos(pitch);[y,z]=[y*v-z*q,y*q+z*v];
+  const roll=.11*Math.sin(t*.85)+.08*Math.sin(a*.5);[x,y]=[x*Math.cos(roll)-y*Math.sin(roll),x*Math.sin(roll)+y*Math.cos(roll)];
+  const wobble=.07*Math.sin(t*1.7+z*3.8);x+=wobble;y+=.04*Math.sin(t*1.3+x*2.5);
   return [x,y,z];
 }
-function project(p,a,t){
-  let [x,y,z]=rot(p,a,t);
-  const scale=Math.min(W*.29,H*.27), k=4.8/(4.8-z);
-  return [C*.5+x*scale*k/cw,R*.49+y*scale*k/ch,z];
-}
-function poly(points){ctx.beginPath(); points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.closePath();}
-function line(a,b,style,width){ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.strokeStyle=style; ctx.lineWidth=width; ctx.stroke();}
-function beam(a,b,widthA,widthB,color,alpha){
-  const dx=b[0]-a[0], dy=b[1]-a[1], l=Math.hypot(dx,dy)||1, nx=-dy/l, ny=dx/l;
-  poly([[a[0]+nx*widthA,a[1]+ny*widthA],[b[0]+nx*widthB,b[1]+ny*widthB],[b[0]-nx*widthB,b[1]-ny*widthB],[a[0]-nx*widthA,a[1]-ny*widthA]]);
-  ctx.globalAlpha=alpha; ctx.fillStyle=color; ctx.fill(); ctx.globalAlpha=1;
-}
+function project(p,a,t){let [x,y,z]=rot(p,a,t);const scale=Math.min(W*.29,H*.27),k=4.8/(4.8-z);return [C*.5+x*scale*k/cw,R*.49+y*scale*k/ch,z]}
+function poly(points){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath()}
+function line(a,b,style,width){ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=style;ctx.lineWidth=width;ctx.stroke()}
+function beam(a,b,widthA,widthB,color,alpha){const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l;poly([[a[0]+nx*widthA,a[1]+ny*widthA],[b[0]+nx*widthB,b[1]+ny*widthB],[b[0]-nx*widthB,b[1]-ny*widthB],[a[0]-nx*widthA,a[1]-ny*widthA]]);ctx.globalAlpha=alpha;ctx.fillStyle=color;ctx.fill();ctx.globalAlpha=1}
+function centroid(points){let x=0,y=0,z=0;for(const p of points){x+=p[0];y+=p[1];z+=(p[2]||0)}return[x/points.length,y/points.length,z/points.length]}
+function rotate2D(p,c,a){const x=p[0]-c[0],y=p[1]-c[1],s=Math.sin(a),co=Math.cos(a);return[c[0]+x*co-y*s,c[1]+x*s+y*co,p[2]||0]}
+function insetPolygon(points,k){const c=centroid(points);return points.map(p=>[mix(p[0],c[0],k),mix(p[1],c[1],k),p[2]||0])}
+function bounds(points){let minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;for(const p of points){if(p[0]<minX)minX=p[0];if(p[1]<minY)minY=p[1];if(p[0]>maxX)maxX=p[0];if(p[1]>maxY)maxY=p[1]}return{minX,minY,maxX,maxY,width:maxX-minX,height:maxY-minY}}
+function ghostEdges(points,color,alpha,shift,width){for(const [i,j] of edges){const a=points[i],b=points[j];line([a[0]+shift,a[1]-shift],[b[0]+shift,b[1]-shift],color,width);ctx.globalAlpha=alpha;line([a[0]+shift,a[1]-shift],[b[0]+shift,b[1]-shift],color,width);ctx.globalAlpha=1;}}
+function clipPolygon(points,drawFn){ctx.save();poly(points);ctx.clip();drawFn();ctx.restore()}
+function illusionBands(points,t,hue,alpha,slant=1){const b=bounds(points);clipPolygon(points,()=>{ctx.lineWidth=.8;for(let n=-12;n<20;n++){const x1=b.minX-10+n*2.6+((t*10+hue*7)%8),y1=b.minY-8;const x2=x1+b.height*1.1*slant,y2=b.maxY+8;ctx.strokeStyle=`rgba(${hue===0?255:120},${hue===1?245:180},${hue===2?255:235},${alpha})`;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}})}
+function impossibleTriangle(points,t){const c=centroid(points);const small=insetPolygon(points,.42).map(p=>rotate2D(p,c,-t*1.45));for(let pass=0;pass<2;pass++){for(let i=0;i<3;i++){const a=small[i],b=small[(i+1)%3],u=i===0?'rgba(255,120,210,.35)':i===1?'rgba(80,240,255,.3)':'rgba(255,230,120,.32)';line(a,b,u,pass?1.2:.7)}}const inner=insetPolygon(small,.36);poly(inner);ctx.fillStyle='rgba(255,255,255,.05)';ctx.fill()}
 
 function drawNebula(t){
-  ctx.fillStyle='#000'; ctx.fillRect(0,0,C,R);
-  const g1=ctx.createRadialGradient(C*.33,R*.52,2,C*.33,R*.52,Math.max(C,R)*.46);
-  g1.addColorStop(0,'rgba(255,40,110,.12)'); g1.addColorStop(.35,'rgba(110,0,255,.11)'); g1.addColorStop(1,'rgba(0,0,0,0)');
-  ctx.fillStyle=g1; ctx.fillRect(0,0,C,R);
-  const g2=ctx.createRadialGradient(C*.72,R*.34,2,C*.72,R*.34,Math.max(C,R)*.4);
-  g2.addColorStop(0,'rgba(30,210,255,.10)'); g2.addColorStop(.4,'rgba(80,40,240,.08)'); g2.addColorStop(1,'rgba(0,0,0,0)');
-  ctx.fillStyle=g2; ctx.fillRect(0,0,C,R);
-  const g3=ctx.createLinearGradient(0,R*.9,C,R*.15);
-  g3.addColorStop(0,'rgba(255,180,60,.06)'); g3.addColorStop(.45,'rgba(255,40,140,.04)'); g3.addColorStop(1,'rgba(90,140,255,.03)');
-  ctx.fillStyle=g3; ctx.fillRect(0,0,C,R);
-  for(const s of stars){
-    const tw=.25+s.s*.7*(.55+.45*Math.sin(t*(.8+s.s*1.4)+s.p+s.x*.04));
-    ctx.fillStyle=`rgba(${160+Math.sin(s.p+t*.3)*30},${190+Math.sin(s.p+t*.2+1.4)*35},255,${tw})`;
-    ctx.fillRect(Math.floor(s.x),Math.floor(s.y),1,1);
-  }
-  for(const d of dust){
-    const x=d.x+Math.sin(t*.12+d.h)*4, y=d.y+Math.cos(t*.16+d.h)*2.5, a=.04+.05*(.5+.5*Math.sin(t*.9+d.h));
-    ctx.fillStyle=`rgba(${160+Math.sin(d.h+t*.2)*80},${80+Math.sin(d.h+t*.3+2)*70},${160+Math.cos(d.h+t*.25)*80},${a})`;
-    ctx.beginPath(); ctx.arc(x,y,d.r,0,Math.PI*2); ctx.fill();
-  }
+  ctx.fillStyle='#000';ctx.fillRect(0,0,C,R);
+  const g1=ctx.createRadialGradient(C*.33,R*.52,2,C*.33,R*.52,Math.max(C,R)*.46);g1.addColorStop(0,'rgba(255,40,110,.12)');g1.addColorStop(.35,'rgba(110,0,255,.11)');g1.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g1;ctx.fillRect(0,0,C,R);
+  const g2=ctx.createRadialGradient(C*.72,R*.34,2,C*.72,R*.34,Math.max(C,R)*.4);g2.addColorStop(0,'rgba(30,210,255,.10)');g2.addColorStop(.4,'rgba(80,40,240,.08)');g2.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g2;ctx.fillRect(0,0,C,R);
+  const g3=ctx.createLinearGradient(0,R*.9,C,R*.15);g3.addColorStop(0,'rgba(255,180,60,.06)');g3.addColorStop(.45,'rgba(255,40,140,.04)');g3.addColorStop(1,'rgba(90,140,255,.03)');ctx.fillStyle=g3;ctx.fillRect(0,0,C,R);
+  for(const s of stars){const tw=.25+s.s*.7*(.55+.45*Math.sin(t*(.8+s.s*1.4)+s.p+s.x*.04));ctx.fillStyle=`rgba(${160+Math.sin(s.p+t*.3)*30},${190+Math.sin(s.p+t*.2+1.4)*35},255,${tw})`;ctx.fillRect(Math.floor(s.x),Math.floor(s.y),1,1)}
+  for(const d of dust){const x=d.x+Math.sin(t*.12+d.h)*4,y=d.y+Math.cos(t*.16+d.h)*2.5,a=.04+.05*(.5+.5*Math.sin(t*.9+d.h));ctx.fillStyle=`rgba(${160+Math.sin(d.h+t*.2)*80},${80+Math.sin(d.h+t*.3+2)*70},${160+Math.cos(d.h+t*.25)*80},${a})`;ctx.beginPath();ctx.arc(x,y,d.r,0,Math.PI*2);ctx.fill()}
 }
 
 function draw(t){
   drawNebula(t);
   const colors=paletteShift(t);
   const p=verts.map(v=>project(v,theta,t));
-  const slice=[]; for(const x of[-.61,.61]) for(const z of[-.48,.48]) slice.push(project([x,.04,z],theta,t));
-  slice.sort((a,b)=>a[0]-b[0]); const entry=slice[0], exit=slice[slice.length-1];
-  const src=[-2,R*(.62+.03*Math.sin(t*.9))], dest=[C+4,R*(.35+.05*Math.sin(t*.6+.7))];
+  const pGhostA=verts.map(v=>project(v,theta-.48+.05*Math.sin(t*.9),t));
+  const pGhostB=verts.map(v=>project(v,theta+.41-.06*Math.cos(t*.8),t));
+  const slice=[];for(const x of[-.61,.61])for(const z of[-.48,.48])slice.push(project([x,.04,z],theta,t));
+  slice.sort((a,b)=>a[0]-b[0]);const entry=slice[0],exit=slice[slice.length-1];
+  const src=[-2,R*(.62+.03*Math.sin(t*.9))],dest=[C+4,R*(.35+.05*Math.sin(t*.6+.7))];
 
   beam(src,entry,.85,.75,'#eef8ff',.16+.04*Math.sin(t*1.8));
-  beam(src,entry,.42,.34,'#ffffff',.55); line(src,entry,'rgba(255,255,255,.88)',.7);
+  beam(src,entry,.42,.34,'#ffffff',.55);line(src,entry,'rgba(255,255,255,.88)',.7);
   beam(entry,exit,.78,1.2,'rgba(170,225,255,.22)',.4);
+
+  ghostEdges(pGhostA,'rgba(255,70,185,.12)',.6,-.8,.8);
+  ghostEdges(pGhostB,'rgba(70,225,255,.12)',.6,.8,.8);
 
   const sorted=faces.map(f=>({f,z:f.reduce((s,i)=>s+p[i][2],0)/f.length})).sort((a,b)=>a.z-b.z);
   for(const {f,z} of sorted){
-    poly(f.map(i=>p[i]));
+    const facePts=f.map(i=>p[i]);
+    poly(facePts);
     const alpha=.055+(z+.9)*.045+.01*Math.sin(t*2.2+z*4);
-    ctx.fillStyle=`rgba(${110+z*20},${160+z*25},${210+z*20},${alpha})`;
-    ctx.fill();
-    ctx.strokeStyle=`rgba(210,240,255,${.15+(z+.9)*.12})`; ctx.lineWidth=.65; ctx.stroke();
+    ctx.fillStyle=`rgba(${110+z*20},${160+z*25},${210+z*20},${alpha})`;ctx.fill();
+    ctx.strokeStyle=`rgba(210,240,255,${.15+(z+.9)*.12})`;ctx.lineWidth=.65;ctx.stroke();
+    if(f.length===4){illusionBands(facePts,t,0,.11+.03*z,1);illusionBands(insetPolygon(facePts,.12),t+1.2,1,.08+.02*z,-1)}
+    else{illusionBands(facePts,t+z*2,2,.08+.03*z,1);if(z>.1)impossibleTriangle(facePts,t)}
   }
 
-  const spread=Math.min(R*.18,C*.20), wide=spread/7;
-  colors.forEach((col,i)=>{
-    const fan=(i-3), flutter=Math.sin(t*1.8+i*.8)*.18, spiral=Math.sin(t*1.1+i)*1.9;
-    const start=[exit[0],exit[1]+fan*.16+flutter];
-    const end=[dest[0],dest[1]+fan*wide+spiral];
-    beam(start,end,.22,wide*(.66+.08*Math.sin(t+i)),col,.88);
-    beam(start,end,.06,wide*.24,'rgba(255,255,255,.11)',.7);
-    line(start,end,col,.35);
-  });
+  const spread=Math.min(R*.18,C*.20),wide=spread/7;
+  colors.forEach((col,i)=>{const fan=(i-3),flutter=Math.sin(t*1.8+i*.8)*.18,spiral=Math.sin(t*1.1+i)*1.9;const start=[exit[0],exit[1]+fan*.16+flutter];const end=[dest[0],dest[1]+fan*wide+spiral];beam(start,end,.22,wide*(.66+.08*Math.sin(t+i)),col,.88);beam(start,end,.06,wide*.24,'rgba(255,255,255,.11)',.7);line(start,end,col,.35)});
+
+  const frontTri=[p[0],p[1],p[2]];
+  impossibleTriangle(frontTri,t+.4);
+  const faceSpoke=insetPolygon([p[0],p[3],p[4],p[1]],.35);illusionBands(faceSpoke,t+2.4,1,.1,-1);
 
   for(const [i,j] of edges){
-    const a=p[i], b=p[j], depth=(a[2]+b[2])/2, glow=.45+(depth+.8)*.25+.1*Math.sin(t*2.4+depth*4);
-    line(a,b,`rgba(210,240,255,${glow})`,1.1);
+    const a=p[i],b=p[j],depth=(a[2]+b[2])/2,glow=.45+(depth+.8)*.25+.1*Math.sin(t*2.4+depth*4),flip=.5+.5*Math.sin(t*1.3+depth*8+i+j);
+    line(a,b,`rgba(${210+35*flip},${220+20*(1-flip)},255,${glow})`,1.1);
     const n=Math.max(1,Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])));
-    for(let k=0;k<=n;k+=2.5){ const u=k/n; ctx.fillStyle=`rgba(255,255,255,${.45+.25*Math.sin(u*Math.PI+t*2)})`; ctx.fillRect(Math.round(a[0]+(b[0]-a[0])*u),Math.round(a[1]+(b[1]-a[1])*u),1,1); }
+    for(let k=0;k<=n;k+=2.5){const u=k/n;ctx.fillStyle=`rgba(255,255,255,${.45+.25*Math.sin(u*Math.PI+t*2+i)})`;ctx.fillRect(Math.round(a[0]+(b[0]-a[0])*u),Math.round(a[1]+(b[1]-a[1])*u),1,1)}
   }
+
+  // subtle afterimage halo around center to make the rotation feel ambiguous
+  const c=centroid(frontTri),ring=8+2*Math.sin(t*2.1);
+  for(let a=0;a<6.28;a+=.48){ctx.fillStyle=`rgba(${190+Math.sin(a+t)*50},${120+Math.cos(a+t*.8)*50},255,.06)`;ctx.beginPath();ctx.arc(c[0]+Math.cos(a+t*.4)*ring,c[1]+Math.sin(a-t*.5)*ring,.9,0,Math.PI*2);ctx.fill()}
 
   const data=ctx.getImageData(0,0,C,R).data;
-  out.fillStyle='#030507'; out.fillRect(0,0,W,H);
-  out.font=`${ch*.96}px ui-monospace,SFMono-Regular,Consolas,monospace`; out.textBaseline='top'; out.textAlign='center';
+  out.fillStyle='#030507';out.fillRect(0,0,W,H);
+  out.font=`${ch*.96}px ui-monospace,SFMono-Regular,Consolas,monospace`;out.textBaseline='top';out.textAlign='center';
   const drift=2.2*Math.sin(t*.45);
-  for(let y=0;y<R;y++) for(let x=0;x<C;x++){
-    const i=(y*C+x)*4, r=data[i], g=data[i+1], b=data[i+2], m=Math.max(r,g,b);
-    if(m<10) continue;
-    const l=.24*r+.62*g+.14*b;
-    const density=Math.pow(Math.max(l,m*.58)/255,.78);
-    const idx=Math.min(chars.length-1,Math.max(1,Math.floor(density*(chars.length-1)+rand(x+y*C)*2.4)));
-    const flick=.94+.15*Math.sin(t*1.4+x*.11+y*.07);
-    const rr=clamp(r*flick*1.12,0,255), gg=clamp(g*flick*1.12,0,255), bb=clamp(b*flick*1.18,0,255);
-    const X=(x+.5)*cw, Y=y*ch;
-    if(density>.66){
-      out.fillStyle=`rgba(${rr},${Math.min(255,gg+18)},255,.16)`;
-      out.fillText(chars[Math.min(chars.length-1,idx+1)],X+drift,Y);
-    }
-    out.fillStyle=`rgb(${rr|0},${gg|0},${bb|0})`;
-    out.fillText(chars[idx],X,Y);
+  for(let y=0;y<R;y++)for(let x=0;x<C;x++){
+    const i=(y*C+x)*4,r=data[i],g=data[i+1],b=data[i+2],m=Math.max(r,g,b);if(m<10)continue;
+    const l=.24*r+.62*g+.14*b;const density=Math.pow(Math.max(l,m*.58)/255,.78);
+    const idx=Math.min(chars.length-1,Math.max(1,Math.floor(density*(chars.length-1)+rand(x+y*C)*2.6)));
+    const flick=.94+.15*Math.sin(t*1.4+x*.11+y*.07);const rr=clamp(r*flick*1.12,0,255),gg=clamp(g*flick*1.12,0,255),bb=clamp(b*flick*1.18,0,255);
+    const X=(x+.5)*cw,Y=y*ch;
+    if(density>.66){out.fillStyle=`rgba(${rr},${Math.min(255,gg+18)},255,.16)`;out.fillText(chars[Math.min(chars.length-1,idx+1)],X+drift,Y)}
+    out.fillStyle=`rgb(${rr|0},${gg|0},${bb|0})`;out.fillText(chars[idx],X,Y)
   }
 }
 
-function frame(ms){
-  const dt=last?Math.min((ms-last)/1000,.07):0; last=ms;
-  if(!paused){clock+=dt;theta+=dt*(.34+.03*Math.sin(clock/0.7));}
-  draw(clock); requestAnimationFrame(frame);
-}
+function frame(ms){const dt=last?Math.min((ms-last)/1000,.07):0;last=ms;if(!paused){clock+=dt;theta+=dt*(.34+.03*Math.sin(clock/.7));}draw(clock);requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 
 view.addEventListener('click',()=>{paused=!paused});
 view.title='Tap to pause or resume';
-document.querySelector('#full').addEventListener('click',async()=>{try{if(document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen()}catch{}});
-if(!document.documentElement.requestFullscreen) document.querySelector('#full').hidden=true;
-if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(console.warn);
+document.querySelector('#full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}});
+if(!document.documentElement.requestFullscreen)document.querySelector('#full').hidden=true;
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(console.warn);
 })();
 </script>
 </body>
