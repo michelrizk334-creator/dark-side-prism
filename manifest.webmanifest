@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Dark Side Prism",
+  "short_name": "PRISM",
+  "description": "A rotating spectral prism in luminous ASCII.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#030507",
+  "theme_color": "#030507",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
