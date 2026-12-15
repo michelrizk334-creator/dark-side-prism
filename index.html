@@ -18,13 +18,51 @@ button:hover,button:focus-visible{opacity:1;color:white}
 button[hidden]{display:none}
 #mark{position:fixed;bottom:max(23px,env(safe-area-inset-bottom));left:max(20px,env(safe-area-inset-left));font-size:10px;letter-spacing:.22em;color:#6c7d94;pointer-events:none;text-shadow:0 0 10px rgba(115,160,255,.18)}
 @media (display-mode: standalone){button{opacity:.35}}
+
+/* The visualizer and its real source code share a vertically scrolling page. */
+html,body{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto;background:#030507}
+#stage{position:relative;height:82vh;height:82svh;min-height:260px;overflow:hidden;background:#030507}
+#stage:fullscreen{height:100vh;width:100vw;min-height:0}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%}
+#stage #full,#stage #mark{position:absolute}
+#source-jump{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:12px 8px;color:#788999;font-size:10px;letter-spacing:.15em;text-decoration:none}
+#source-jump:hover,#source-jump:focus-visible{color:#d8edff}
+#stage:fullscreen #source-jump{display:none}
+#code-section{max-width:1120px;margin:auto;padding:18px clamp(14px,4vw,48px) 48px;color:#a8b7c5}
+#code-header{display:flex;align-items:baseline;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-bottom:12px}
+#code-header h1{margin:0;color:#d0dce8;font-size:12px;font-weight:500;letter-spacing:.2em}
+#code-header a{color:#9d9bc9;font-size:11px;text-decoration:none}
+#code-header a:hover{text-decoration:underline}
+#code-note{font-size:11px;color:#788b9b;margin:0 0 14px;line-height:1.6}
+#code-frame{border:1px solid #212a36;border-radius:8px;background:#080c12;overflow:hidden}
+#code-bar{display:flex;gap:7px;align-items:center;border-bottom:1px solid #212a36;padding:12px;color:#788b9b;font-size:11px}
+#code-bar i{width:7px;height:7px;border-radius:50%;background:#b36996}
+#code-bar i:nth-child(2){background:#bd9f66}
+#code-bar i:nth-child(3){background:#67a99c}
+#code-bar span{margin-left:8px}
+#code-scroll{overflow:auto;max-height:64vh;overscroll-behavior:contain}
+#source-lines{display:block;margin:0;padding:12px 0 16px;font:12px/1.75 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;tab-size:2}
+.source-line{display:flex;min-width:max-content;padding-right:18px}
+.source-line::before{content:attr(data-ln);display:inline-block;flex:0 0 4em;padding-right:1em;text-align:right;color:#536174;user-select:none}
+.source-line:hover{background:#101725}
+.tok-comment{color:#718477}.tok-keyword{color:#c392ee}.tok-string{color:#8ecfb5}.tok-number{color:#e2b47b}
+@media(max-width:650px){#stage{height:78vh;height:78svh}#source-lines{font-size:11px}#source-jump{display:none}#stage #mark{font-size:9px;letter-spacing:.12em}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 </style>
 </head>
 <body>
+<main><section id="stage" aria-label="Rotating psychedelic prism">
 <canvas id="view"></canvas>
 <div id="mark">DARK SIDE PRISM / V4</div>
 <button id="full" aria-label="Toggle fullscreen">fullscreen</button>
-<script>
+<a id="source-jump" href="#code-section">SOURCE ↓</a>
+</section>
+<section id="code-section" aria-label="Actual prism source code">
+  <div id="code-header"><h1>01 / UNDER THE PRISM</h1><a href="https://github.com/michelrizk334-creator/dark-side-prism/blob/main/index.html" target="_blank" rel="noopener noreferrer">Full source on GitHub ↗</a></div>
+  <p id="code-note">The JavaScript running the artwork above, live from this page. No generated filler.</p>
+  <div id="code-frame"><div id="code-bar"><i></i><i></i><i></i><span>prism / renderer.js (inline)</span></div><div id="code-scroll" tabindex="0" aria-label="Scrollable JavaScript source"><pre id="source-lines"><code id="source-code"></code></pre></div></div>
+</section></main>
+<script id="prism-source">
 (()=>{'use strict';
 const view=document.querySelector('#view');
 const out=view.getContext('2d');
@@ -42,14 +80,14 @@ function rgbToHex(r,g,b){return '#'+[r,g,b].map(v=>clamp(Math.round(v),0,255).to
 function lerpColor(a,b,t){const A=hexToRgb(a),B=hexToRgb(b);return rgbToHex(mix(A[0],B[0],t),mix(A[1],B[1],t),mix(A[2],B[2],t))}
 function paletteShift(t){const offset=(Math.sin(t*.23)+1)*.5;return prismBase.map((_,i)=>{const idx=(i+offset*2.5)%prismBase.length;const a=Math.floor(idx);const b=(a+1)%prismBase.length;return lerpColor(prismBase[a],prismBase[b],idx-a);})}
 function resize(){
-  W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,2);
+  const box=view.getBoundingClientRect();W=Math.max(1,box.width);H=Math.max(1,box.height);dpr=Math.min(devicePixelRatio||1,2);
   view.width=Math.round(W*dpr);view.height=Math.round(H*dpr);out.setTransform(dpr,0,0,dpr,0,0);
   cw=W<650?4.2:5.6;ch=cw*1.22;C=Math.ceil(W/cw);R=Math.ceil(H/ch);
   scene.width=C;scene.height=R;
   stars=Array.from({length:Math.floor(C*R*.04)},(_,i)=>({x:rand(i*3)*C,y:rand(i*3+1)*R,s:rand(i*3+2),p:rand(i*3+3)*6.28}));
   dust=Array.from({length:Math.floor(C*R*.0075)},(_,i)=>({x:rand(i*5+20)*C,y:rand(i*5+21)*R,r:.8+rand(i*5+22)*2.4,h:rand(i*5+23)*6.28,v:rand(i*5+24)}));
 }
-window.addEventListener('resize',resize);resize();
+window.addEventListener('resize',resize);document.addEventListener('fullscreenchange',resize);if('ResizeObserver'in window)new ResizeObserver(resize).observe(view);resize();
 
 const tri=[[0,-1.10],[-1.03,.78],[1.03,.78]];
 const verts=Array.from({length:6},(_,i)=>[...tri[i%3],i<3?-.48:.48]);
@@ -239,9 +277,29 @@ requestAnimationFrame(frame);
 
 view.addEventListener('click',()=>{paused=!paused});
 view.title='Tap to pause or resume';
-document.querySelector('#full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}});
-if(!document.documentElement.requestFullscreen)document.querySelector('#full').hidden=true;
+document.querySelector('#full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.querySelector('#stage').requestFullscreen()}catch{}});
+if(!document.querySelector('#stage').requestFullscreen)document.querySelector('#full').hidden=true;
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(console.warn);
+})();
+</script>
+<script>
+(()=>{
+  const source=document.getElementById('prism-source').textContent.trim();
+  const output=document.getElementById('source-code');
+  const fragment=document.createDocumentFragment();
+  const pattern=/(\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b(?:const|let|var|function|return|if|else|for|of|in|new|try|catch|async|await|true|false|continue|class|while)\b|\b\d+(?:\.\d+)?\b)/g;
+  source.split('\n').forEach((line,i)=>{
+    const row=document.createElement('span');row.className='source-line';row.dataset.ln=String(i+1);
+    const content=document.createElement('span');let pos=0;pattern.lastIndex=0;
+    for(const m of line.matchAll(pattern)){
+      content.append(document.createTextNode(line.slice(pos,m.index)));
+      const token=document.createElement('span'),s=m[0];
+      token.className=s.startsWith('//')?'tok-comment':/^['"`]/.test(s)?'tok-string':/^\d/.test(s)?'tok-number':'tok-keyword';
+      token.textContent=s;content.append(token);pos=m.index+s.length;
+    }
+    content.append(document.createTextNode(line.slice(pos)||' '));row.append(content);fragment.append(row);
+  });
+  output.append(fragment);
 })();
 </script>
 </body>
