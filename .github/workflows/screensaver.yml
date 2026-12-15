@@ -1,0 +1,31 @@
+name: Build Windows screensaver
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'index.html'
+      - 'screensaver/**'
+      - '.github/workflows/screensaver.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build screensaver
+        shell: pwsh
+        run: ./screensaver/build.ps1
+      - name: Check output
+        shell: pwsh
+        run: |
+          if (!(Test-Path screensaver/out/DarkSidePrism.scr)) { throw 'Missing screensaver executable' }
+          if (!(Test-Path screensaver/out/Microsoft.Web.WebView2.Core.dll)) { throw 'Missing WebView2 assembly' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DarkSidePrism-Windows-x64
+          path: screensaver/out/
+          if-no-files-found: error
